@@ -2,13 +2,13 @@ name: bur-detection
 channels:
   - conda-forge
 dependencies:
-  # The Metashape wheel in flight_reconstruction/ supports Python 3.9 to 3.13.
+  # The Metashape wheel, downloaded from Agisoft, supports Python 3.9 to 3.13.
   - python=3.13
   - pip
   - pip:
       - --extra-index-url https://download.pytorch.org/whl/cu130
       - https://github.com/cgohlke/geospatial-wheels/releases/download/v2026.8.20/gdal-3.13.3-cp313-cp313-win_amd64.whl
-      - ./flight_reconstruction/metashape-2.3.1-cp39.cp310.cp311.cp312.cp313-none-win_amd64.whl
+      - https://download.agisoft.com/metashape-2.3.1-cp39.cp310.cp311.cp312.cp313-none-win_amd64.whl
       - easyidp
       - geopandas
       - ipykernel
@@ -19,6 +19,7 @@ dependencies:
       - pillow
       - psutil
       - pyexiv2
+      - pytest
       - pyyaml
       - ray[tune]
       - rasterio
@@ -26,7 +27,8 @@ dependencies:
       - scikit-image
       - scipy
       - shapely
-      - torch
-      - torchvision
+      # Pinned to the cu130 index: unpinned, pip takes PyPI's newer CPU build.
+      - torch==2.14.1+cu130
+      - torchvision==0.29.1+cu130
       - tqdm
       - ultralytics
