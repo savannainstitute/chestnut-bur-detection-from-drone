@@ -27,7 +27,8 @@ dependencies:
       - scikit-image
       - scipy
       - shapely
-      - torch
-      - torchvision
+      # Pinned to the cu130 index: unpinned, pip takes PyPI's newer CPU build.
+      - torch==2.14.1+cu130
+      - torchvision==0.29.1+cu130
       - tqdm
       - ultralytics

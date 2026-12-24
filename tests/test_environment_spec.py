@@ -35,6 +35,23 @@ def test_the_spec_installs_no_file_by_a_path_of_the_repository():
     assert by_path == []
 
 
+def test_torch_and_torchvision_are_pinned_to_the_build_of_the_added_index():
+    """Each is pinned to the local version the extra index serves."""
+    lines = pip_requirements()
+    index = next(
+        line for line in lines if line.startswith("--extra-index-url")
+    )
+    build = index.rstrip("/").rsplit("/", 1)[-1]
+    pinned = {
+        line.split("==")[0]: line
+        for line in lines
+        if line.startswith(("torch==", "torchvision=="))
+    }
+
+    assert sorted(pinned) == ["torch", "torchvision"]
+    assert all(line.endswith(f"+{build}") for line in pinned.values())
+
+
 @pytest.mark.skipif(
     not (REPOSITORY / ".git").exists(),
     reason="not a git checkout, so nothing says what is tracked",
