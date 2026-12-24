@@ -61,7 +61,7 @@ The ZIP unpacks to a `chestnut_bur_sample_data/` folder containing one subfolder
 2. Clone this repository.
 
 3. Create and activate the conda environment. This installs Python 3.13, the
-   Agisoft Metashape wheel included in the repo, and PyTorch with CUDA 13.0:
+   Agisoft Metashape wheel, downloaded from Agisoft, and PyTorch with CUDA 13.0:
    ```powershell
    conda env create -f bur-detection.yml
    conda activate bur-detection
@@ -94,13 +94,13 @@ Key dependencies (from `bur-detection.yml`):
 ```
 chestnut-bur-detection-from-drone/
 ├── bur-detection.yml                  # Conda environment
+├── tests/                             # pytest suite
 ├── yolo11{n,s,m,l}.pt, yolov8{n,s,m,l}.pt  # YOLO base weights (warm-start pool for tune/train)
 │
 ├── flight_reconstruction/
 │   ├── reconstruction.py               # Metashape automation pipeline
 │   ├── utils.py                        # GPS, export, filtering utilities
 │   ├── config.yml                      # Reconstruction parameters
-│   ├── metashape-2.3.1-...-win_amd64.whl
 │   └── sample_data/20230823_Orchard4/
 │       ├── DJI_*.JPG                   # Raw drone images (DJI Mavic 3M)
 │       ├── DJI_*_PPKNAV.nav/.obs/.bin  # PPK GNSS navigation files
@@ -588,7 +588,7 @@ Outputs, written to `<outputs_dir>/run_<timestamp>/inference/`:
 - Canopy segmentation: One-to-one mapping between markers and canopies; touching or overlapping crowns are not automatically split without separate markers per crown and, as such, outputs usually require manual cleanup. ## TODO: instance segmentation from point cloud
 - Image selection: Does not account for occlusion of a canopy by adjacent trees or branches
 - Tiling: Tile size (224×224) and overlap (20%) match across preprocessing and inference; both are configurable via the `data.tiling` and `inference` keys in `config.yml`
-- Metashape license: Agisoft Metashape Professional is required for Steps 1 and 3; the included wheel is version 2.3.1
+- Metashape license: Agisoft Metashape Professional is required for Steps 1 and 3; the wheel the environment downloads from Agisoft is version 2.3.1
 
 ---
 
