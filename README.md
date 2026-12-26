@@ -61,7 +61,7 @@ The ZIP unpacks to a `chestnut_bur_sample_data/` folder containing one subfolder
 2. Clone this repository.
 
 3. Create and activate the conda environment. This installs Python 3.13, the
-   Agisoft Metashape wheel, downloaded from Agisoft, and PyTorch with CUDA 13.0:
+   Agisoft Metashape wheel, downloaded from Agisoft, and PyTorch with CUDA 13.4:
    ```powershell
    conda env create -f bur-detection.yml
    conda activate bur-detection
@@ -81,7 +81,7 @@ Key dependencies (from `bur-detection.yml`):
 | shapely | Polygon operations |
 | psutil | Memory estimation (Metashape subdivision) |
 | easyidp | 3D back-projection, Metashape wrapper |
-| torch, torchvision | CUDA 13.0 training and inference |
+| torch, torchvision | CUDA 13.4 training and inference |
 | ultralytics | YOLO training and inference |
 | ray[tune] | Distributed hyperparameter tuning |
 | optuna | Bayesian hyperparameter search |

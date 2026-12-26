@@ -6,7 +6,7 @@ dependencies:
   - python=3.13
   - pip
   - pip:
-      - --extra-index-url https://download.pytorch.org/whl/cu130
+      - --extra-index-url https://download.pytorch.org/whl/cu134
       - https://github.com/cgohlke/geospatial-wheels/releases/download/v2026.8.20/gdal-3.13.3-cp313-cp313-win_amd64.whl
       - https://download.agisoft.com/metashape-2.3.1-cp39.cp310.cp311.cp312.cp313-none-win_amd64.whl
       - easyidp
@@ -27,8 +27,8 @@ dependencies:
       - scikit-image
       - scipy
       - shapely
-      # Pinned to the cu130 index: unpinned, pip takes PyPI's newer CPU build.
-      - torch==2.14.1+cu130
-      - torchvision==0.29.1+cu130
+      # Pinned to the cu134 index: unpinned, pip can take PyPI's CPU build.
+      - torch==2.16.0+cu134
+      - torchvision==0.29.2+cu134
       - tqdm
       - ultralytics
