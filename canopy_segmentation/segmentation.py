@@ -538,8 +538,8 @@ class TreeCanopySegmentation:
             if os.path.exists(p):
                 try:
                     os.remove(p)
-                except OSError as e:
-                    logger.warning("Old shapefile part not removed: %s", e)
+                except OSError as err:
+                    logger.warning("Old shapefile part not removed: %s", err)
 
     def save_refined_tree_tops(self, output_dir, prefix):
         """
