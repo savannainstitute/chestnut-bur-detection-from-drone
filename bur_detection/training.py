@@ -4,31 +4,34 @@ Handles early stopping, learning-rate warmup, and optimizer-state
 handoff between training steps.
 """
 
-import time
-import math
-import sys
-import os
-import shutil
-import pandas as pd
-import random
-from copy import deepcopy
-from pathlib import Path
-from datetime import timedelta
 import logging
+import math
+import os
+import random
+import shutil
+import sys
+import time
+from copy import deepcopy
+from datetime import timedelta
+from pathlib import Path
 from typing import cast
+
+import pandas as pd
 import torch
 from ultralytics import YOLO
 
 from bur_detection.utils import (
-    SmoothedValue,
     MetricLogger,
-    set_seed,
-    evaluate_test_set,
-    plot_ground_truth_vs_predictions,
-    get_output_dir,
+    SmoothedValue,
     compute_composite_objective,
+    evaluate_test_set,
+    get_output_dir,
     pick_device,
+    plot_ground_truth_vs_predictions,
+    set_seed,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def set_trainable_layers(model, num_layers, runtime_model=None):
@@ -194,7 +197,9 @@ class YOLOTrainer:
                 model.load(f"{base}.pt")
                 print(f"warm-started {Path(model_size).name} from {base}.pt")
             except Exception as e:
-                print(f"warm-start from {base}.pt skipped: {e}")
+                logger.warning(
+                    "warm-start from %s.pt skipped: %s", base, e, exc_info=True
+                )
         return model
 
     def _override_tal_topk(self, tal_topk):
@@ -272,8 +277,8 @@ class YOLOTrainer:
             from tqdm import tqdm
 
             tqdm.disable = True
-        except Exception:
-            pass
+        except ImportError as e:
+            logger.warning("tqdm progress bars not disabled: %s", e)
         yaml_path = Path(yolo_data_dir) / "dataset.yml"
         train_txt_path = Path(yolo_data_dir) / "train.txt"
         val_txt_path = Path(yolo_data_dir) / "val.txt"
@@ -672,7 +677,9 @@ class YOLOTrainer:
                     trainer.args.warmup_epochs = 0.0
                     trainer.args.warmup_bias_lr = 0.0
                 except Exception:
-                    pass
+                    logger.warning(
+                        "Ultralytics' own warmup not turned off", exc_info=True
+                    )
         finally:
             self._pending_handoff_snapshot = None
             sys.stdout, sys.stderr = old_stdout, old_stderr
@@ -688,7 +695,7 @@ class YOLOTrainer:
             if last_path is not None and not Path(last_path).exists():
                 trainer.save_model()
         except Exception:
-            pass
+            logger.warning("last.pt not written", exc_info=True)
 
     def _on_batch_start(self, trainer):
         """Linearly ramp the learning rate toward the step's target LR.
@@ -1040,4 +1047,4 @@ class YOLOTrainer:
         except Exception as e:
             with open("validation_errors.log", "a") as f:
                 f.write(f"Error logging validation metrics: {str(e)}\n")
-            print(f"Error in _on_val_end: {e}")
+            logger.exception("Error in _on_val_end: %s", e)

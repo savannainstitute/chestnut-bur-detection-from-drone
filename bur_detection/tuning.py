@@ -1,40 +1,43 @@
 """Tune YOLO hyperparameters with Ray Tune and Optuna search."""
 
-import os
-import sys
 import csv
-import tempfile
-import pickle
-from pathlib import Path
-import time
-import math
-import shutil
 import json
+import logging
+import math
+import os
+import pickle
 import random
+import shutil
+import sys
+import tempfile
+import time
 import types
-from typing import cast
 from collections.abc import Iterable
+from pathlib import Path
+from typing import cast, override
 
 import torch
 from ray import tune
+from ray.air import session
 from ray.tune import Callback
 from ray.tune.schedulers import ASHAScheduler
-from ray.tune.search.optuna import OptunaSearch
 from ray.tune.search import ConcurrencyLimiter
-from ray.air import session
+from ray.tune.search.optuna import OptunaSearch
 from ultralytics import YOLO
 
 from bur_detection.training import YOLOTrainer
 from bur_detection.utils import (
-    set_seed,
-    is_notebook,
+    analyze_ray_results,
+    compute_composite_objective,
     convert_tuning_space,
     evaluate_test_set,
-    plot_ground_truth_vs_predictions,
-    compute_composite_objective,
-    analyze_ray_results,
+    is_notebook,
     pick_device,
+    plot_ground_truth_vs_predictions,
+    set_seed,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _should_report_on_trial_start(self, trials, done=False):
@@ -97,6 +100,7 @@ class _CheckpointReaper(Callback):
         self._best_obj = {}  # trial_id -> best (min) objective seen
         self._trial_path = {}  # trial_id -> trial dir
 
+    @override
     def on_trial_result(self, iteration, trials, trial, result, **info):
         self._trial_path[trial.trial_id] = trial.path
         try:
@@ -108,6 +112,7 @@ class _CheckpointReaper(Callback):
         ):
             self._best_obj[trial.trial_id] = obj
 
+    @override
     def on_trial_complete(self, iteration, trials, trial, **info):
         self._trial_path[trial.trial_id] = trial.path
         self._best_obj.setdefault(
@@ -366,7 +371,11 @@ class YOLOTuner:
                     try:
                         trainer.model.save(str(yolo_model_path))
                     except Exception:
-                        pass
+                        logger.warning(
+                            "checkpoint of epoch %s holds no weights",
+                            total_epochs,
+                            exc_info=True,
+                        )
 
                 try:
                     tune.report(
@@ -376,7 +385,11 @@ class YOLOTuner:
                         ),
                     )
                 except Exception:
-                    pass
+                    logger.warning(
+                        "epoch %s not reported to Ray",
+                        total_epochs,
+                        exc_info=True,
+                    )
 
         trainer = YOLOTrainer(
             model_size=config["model_size"],
@@ -391,8 +404,7 @@ class YOLOTuner:
         # Wrap training so the best-epoch chunk
         # prints once at the end of every trial.
         try:
-            # ASHA prunes by raising sys.exit(0) inside
-            # tune.report() (SystemExit);
+            # ASHA prunes with a SystemExit from tune.report, which no "except Exception" stops.
             if checkpoint:
                 self._resume_training(
                     trainer,
@@ -431,9 +443,9 @@ class YOLOTuner:
                     # On a prune the session is already exiting, so this is
                     # skipped -- the pruned row keeps its last epoch.
                 except Exception:
-                    pass
-        # it propagates up through ultralytics (whose handlers are all
-        # `except Exception`) and still runs `finally`.
+                    logger.warning(
+                        "best epoch not reported to Ray", exc_info=True
+                    )
         finally:
             # One result chunk per trial on the best epoch (not the last)
             if best_metrics:
@@ -640,7 +652,7 @@ class YOLOTuner:
                     self.results.experiment_path, top_n=self.analysis_top_n
                 )
             except Exception as e:
-                print(f"Tuning analysis skipped: {e}")
+                logger.warning("Tuning analysis skipped: %s", e, exc_info=True)
 
         try:
             self.best_output_dir = Path(self.outputs_dir)
@@ -755,7 +767,7 @@ class YOLOTuner:
                     )
 
         except Exception as e:
-            print(f"Error in post-processing best trial: {e}")
+            logger.exception("Error in post-processing best trial: %s", e)
             self.best_trial = None
             self.best_trial_preds = None
 
@@ -813,4 +825,6 @@ class YOLOTuner:
                 f"objective={row['objective']}, model={model_size})"
             )
         except Exception as e:
-            print(f"Model registry update skipped: {e}")
+            logger.warning(
+                "Model registry update skipped: %s", e, exc_info=True
+            )

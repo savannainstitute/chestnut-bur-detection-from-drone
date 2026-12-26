@@ -1,21 +1,22 @@
 """Tiled YOLO inference over full-canopy trees for bur detection."""
 
-from pathlib import Path
 import json
+import random
 from datetime import datetime
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 from PIL import Image
-import random
 from ultralytics import YOLO
 
-from bur_detection.utils import (
-    plot_ground_truth_vs_predictions,
-    apply_nms,
-    get_output_dir,
-    boxes_to_numpy,
-)
 from bur_detection.dataset import CanopyTiler
+from bur_detection.utils import (
+    apply_nms,
+    boxes_to_numpy,
+    get_output_dir,
+    plot_ground_truth_vs_predictions,
+)
 
 
 class YOLOInference:

@@ -1,14 +1,18 @@
 """Select the best raw image for each segmented canopy polygon."""
 
+import argparse
+import json
+import logging
+import os
+
 import easyidp as idp
 import geopandas as gpd
-import os
-import json
 import numpy as np
 import pandas as pd
-from skimage import io, color, filters, draw
 import pyexiv2
-import argparse
+from skimage import color, draw, filters, io
+
+logger = logging.getLogger(__name__)
 
 
 def gimbal_pitch(img_path):
@@ -23,7 +27,9 @@ def gimbal_pitch(img_path):
         if "Xmp.drone-dji.GimbalPitchDegree" in xmp:
             return float(xmp["Xmp.drone-dji.GimbalPitchDegree"])
     except Exception:
-        pass
+        logger.warning(
+            "Gimbal pitch not read from %s", img_path, exc_info=True
+        )
     return np.nan
 
 
@@ -54,6 +60,7 @@ def sharpness_contrast_exposure(img_path, poly):
         exposure = float(region.mean())
         return sharpness, contrast, exposure
     except Exception:
+        logger.warning("%s not scored", img_path, exc_info=True)
         return np.nan, np.nan, np.nan
 
 
@@ -146,7 +153,7 @@ def run_canopy_to_image():
 
     # Convert shapefile to geojson
     gdf = gpd.read_file(shapefile_path)
-    geojson_path = shapefile_path.replace(".shp", ".geojson")
+    geojson_path = os.path.splitext(shapefile_path)[0] + ".geojson"
     gdf.to_file(geojson_path, driver="GeoJSON")
 
     # Load canopy polygons

@@ -61,7 +61,7 @@ The ZIP unpacks to a `chestnut_bur_sample_data/` folder containing one subfolder
 2. Clone this repository.
 
 3. Create and activate the conda environment. This installs Python 3.13, the
-   Agisoft Metashape wheel, downloaded from Agisoft, and PyTorch with CUDA 13.0:
+   Agisoft Metashape wheel, downloaded from Agisoft, and PyTorch with CUDA 13.4:
    ```powershell
    conda env create -f bur-detection.yml
    conda activate bur-detection
@@ -81,7 +81,7 @@ Key dependencies (from `bur-detection.yml`):
 | shapely | Polygon operations |
 | psutil | Memory estimation (Metashape subdivision) |
 | easyidp | 3D back-projection, Metashape wrapper |
-| torch, torchvision | CUDA 13.0 training and inference |
+| torch, torchvision | CUDA 13.4 training and inference |
 | ultralytics | YOLO training and inference |
 | ray[tune] | Distributed hyperparameter tuning |
 | optuna | Bayesian hyperparameter search |
@@ -95,7 +95,7 @@ Key dependencies (from `bur-detection.yml`):
 chestnut-bur-detection-from-drone/
 ├── bur-detection.yml                  # Conda environment
 ├── tests/                             # pytest suite
-├── yolo11{n,s,m,l}.pt, yolov8{n,s,m,l}.pt  # YOLO base weights (warm-start pool for tune/train)
+├── yolo11{n,s,m,l}.pt, yolov8{n,s,m,l}.pt  # YOLO base weights for tune/train; not in a clone, Ultralytics downloads the one it needs
 │
 ├── flight_reconstruction/
 │   ├── reconstruction.py               # Metashape automation pipeline
@@ -241,7 +241,7 @@ Segments individual tree canopies from the CHM using marker-controlled watershed
 2. Refines each marker to the local CHM maximum within a buffer radius (corrects imprecise field placement)
 3. Constructs a watershed cost surface from: inverted CHM height, CHM gradient magnitude, and a proximity penalty that scales each tree's boundary distance by its height relative to neighboring trees, preventing over-segmentation in dense stands
 4. Runs scikit-image watershed with each refined marker as a labeled seed
-5. Removes segments smaller than 5 m² and removes any segments that clip the orchard boundary polygon by more than 0.5 m
+5. Removes segments smaller than 5 m² and removes any segment that holds more than 0.5 m of the orchard boundary line, counted in CHM pixels
 6. Exports canopy polygons and refined treetop points as shapefiles
 
 ### Inputs
@@ -250,7 +250,7 @@ Segments individual tree canopies from the CHM using marker-controlled watershed
 |----------|-------------|
 | `--chm` | CHM GeoTIFF from flight reconstruction |
 | `--tree-markers` | Point shapefile of approximate tree locations |
-| `--extent` (optional) | Boundary polygon; segments overlapping it by >0.5 m are removed |
+| `--extent` (optional) | Boundary polygon; a segment that holds more than 0.5 m of its outline is removed |
 
 ### Outputs
 
@@ -307,7 +307,7 @@ Script: `image_selection/canopy_to_image.py`
 Selects the highest-quality raw drone image for each canopy polygon using Metashape's calibrated 3D camera model for back-projection:
 
 1. Back-projects each canopy polygon onto all candidate raw images using the Metashape camera model (accounts for lens distortion, orientation, and 3D position)
-2. Retains the 3 nearest images whose camera position is within 10 m (ground XY distance) of the canopy centroid
+2. Retains the 3 nearest images whose camera position is within 10 m (ground XY distance) of the center of the canopy polygon's bounding box
 3. Scores each candidate image:
    - Exposure: mean pixel value in projected region; filtered to 0.15–0.85 (discards over/underexposed images)
    - Gimbal pitch: read from DJI XMP tag; images near nadir (~−90° ± 5°) are preferred
@@ -357,7 +357,7 @@ python -m image_selection.canopy_to_image `
 
 - Requires a fully-aligned Metashape project (cameras must already be positioned from Step 1)
 - Assumes DJI XMP tags for gimbal pitch; other drone brands use different metadata schemas
-- The 10 m image-plane distance threshold may need adjustment for different flight altitudes or focal lengths
+- The 10 m ground XY distance threshold may need adjustment for different flight altitudes or focal lengths
 - Does not check for occlusion by neighboring trees or branches
 
 ---
@@ -375,16 +375,18 @@ conda activate bur-detection
 python -m bur_detection.detection `
     --mode <preprocess|train|tune|inference> `
     --config "bur_detection/config.yml" `
-    --data-root "<your dataset root>" `   # optional; overrides the sample-data paths
+    --data-root "<your dataset root>" `
     --plot-mode <all|subset|none>
 ```
+
+`--data-root` is optional and overrides the sample-data paths.
 
 | Argument | Default | Description |
 |----------|---------|-------------|
 | `--mode` | `inference` | `preprocess`, `train`, `tune`, or `inference` |
 | `--config` | `bur_detection/config.yml` | Path to YAML config file (the committed config points at the bundled sample data) |
 | `--data-root` | (none) | Point the pipeline at your own dataset without editing the committed config; derives the `tiled/`, `full_canopy/`, `outputs/` layout (see below) |
-| `--plot-mode` | `subset` | `all` (every image), `subset` (15 random), `none` |
+| `--plot-mode` | `subset` | `all` (every image), `subset` (15 random), `none`; `preprocess` plots 24 tiles with `all` and 8 with `subset` |
 
 Each invocation writes to one run folder, `<outputs_dir>/run_<timestamp>/`, with a subfolder per mode it ran: `preprocess/`, `tune/`, `train/`, `inference/`. `outputs_dir` is `data.outputs_dir` in `config.yml` (`bur_detection/sample_data/training/outputs`), or `<data-root>/outputs` with `--data-root`.
 
@@ -485,7 +487,7 @@ Key `training_params` in `config.yml` (the production model's tuned hyperparamet
 
 | Parameter | Value | Notes |
 |-----------|-------|-------|
-| `model_size` | `yolo11m-p2.yaml` | YOLO11m + P2 head (warm-started from `yolo11m.pt`) |
+| `model_size` | `bur_detection/model_cfgs/yolo11m-p2.yaml` | YOLO11m + P2 head (warm-started from `yolo11m.pt`) |
 | `optimizer` | `SGD` | none |
 | `lr0` / `lrf` | `0.0037` / `0.0327` | Initial LR; final-LR fraction (decays toward `lrf·lr0`) |
 | `momentum` | `0.943` | SGD momentum |
@@ -585,9 +587,9 @@ Outputs, written to `<outputs_dir>/run_<timestamp>/inference/`:
 - Platform: Windows-only due to the Agisoft Metashape Python API (Steps 1 and 3)
 - Drone hardware: DJI Mavic 3M (baseline) and DJI Zenmuse P1 (`p1` profile); RTK accuracy parsing and gimbal pitch metadata depend on DJI XMP tags. Bur-detection tile size (224 px) was set at M3M GSD
 - Single class: The detector is configured for one object class (bur); multi-class use requires label and config changes
-- Canopy segmentation: One-to-one mapping between markers and canopies; touching or overlapping crowns are not automatically split without separate markers per crown and, as such, outputs usually require manual cleanup. ## TODO: instance segmentation from point cloud
+- Canopy segmentation: One-to-one mapping between markers and canopies; touching or overlapping crowns are not automatically split without separate markers per crown and, as such, outputs usually require manual cleanup.
 - Image selection: Does not account for occlusion of a canopy by adjacent trees or branches
-- Tiling: Tile size (224×224) and overlap (20%) match across preprocessing and inference; both are configurable via the `data.tiling` and `inference` keys in `config.yml`
+- Tiling: Tile size (224×224) and overlap (20%) match across preprocessing and inference; both are set by the `data.tiling` keys in `config.yml`
 - Metashape license: Agisoft Metashape Professional is required for Steps 1 and 3; the wheel the environment downloads from Agisoft is version 2.3.1
 
 ---

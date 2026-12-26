@@ -1,19 +1,22 @@
 """Segment tree canopies from a CHM raster via marker-controlled watershed."""
 
-import os
 import argparse
+import logging
+import os
 
+import geopandas as gpd
 import numpy as np
 import rasterio
-from rasterio.features import shapes, rasterize
 from rasterio import mask as rio_mask
+from rasterio.features import rasterize, shapes
 from rasterio.transform import rowcol, xy
 from scipy import ndimage
-from skimage.segmentation import watershed
-from skimage.morphology import remove_small_objects, remove_small_holes
+from shapely.geometry import Point, shape
 from skimage.filters import gaussian
-import geopandas as gpd
-from shapely.geometry import shape, Point
+from skimage.morphology import remove_small_holes, remove_small_objects
+from skimage.segmentation import watershed
+
+logger = logging.getLogger(__name__)
 
 
 class TreeCanopySegmentation:
@@ -138,7 +141,7 @@ class TreeCanopySegmentation:
                 return True
 
         except Exception as e:
-            print(f"Error loading CHM: {e}")
+            logger.exception("Error loading CHM: %s", e)
             return False
 
     def meters_to_pixels(self, distance_meters):
@@ -245,7 +248,7 @@ class TreeCanopySegmentation:
             return (rows, cols)
 
         except Exception as e:
-            print(f"Error loading tree tops shapefile: {e}")
+            logger.exception("Error loading tree tops shapefile: %s", e)
             return None
 
     def watershed_segment(self):
@@ -535,8 +538,8 @@ class TreeCanopySegmentation:
             if os.path.exists(p):
                 try:
                     os.remove(p)
-                except Exception:
-                    pass
+                except OSError as err:
+                    logger.warning("Old shapefile part not removed: %s", err)
 
     def save_refined_tree_tops(self, output_dir, prefix):
         """

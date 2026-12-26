@@ -6,27 +6,29 @@ NMS, device/seed selection, test-set evaluation, and QA plotting for
 ground-truth vs. predicted bur detections.
 """
 
-import time
-from collections import defaultdict, deque
 import datetime
 import errno
+import logging
 import os
-import yaml
-import numpy as np
 import random
-import matplotlib.pyplot as plt
-import matplotlib.patches as patches
+import time
+from collections import defaultdict, deque
 from pathlib import Path
-from PIL import Image, ImageOps
-import pandas as pd
-from ultralytics import YOLO
+from typing import Any, Dict, List, Optional, cast
 
+import matplotlib.patches as patches
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 import torch
 import torch.distributed as dist
-from torchvision.ops import nms
-from typing import List, Dict, Optional, Any, cast
-
+import yaml
+from PIL import Image, ImageOps
 from ray import tune
+from torchvision.ops import nms
+from ultralytics import YOLO
+
+logger = logging.getLogger(__name__)
 
 
 def boxes_to_numpy(t: Any) -> np.ndarray:
@@ -500,7 +502,7 @@ def is_notebook():
 
         shell = get_ipython().__class__.__name__
         return shell == "ZMQInteractiveShell"
-    except Exception:
+    except ImportError:
         return False
 
 
@@ -682,7 +684,12 @@ def plot_ground_truth_vs_predictions(
                             f"found."
                         )
                 except Exception as e:
-                    print(f"Error loading label file {label_file}: {e}")
+                    logger.warning(
+                        "Error loading label file %s: %s",
+                        label_file,
+                        e,
+                        exc_info=True,
+                    )
 
             ax2.imshow(img)
             ax2.axis("off")
@@ -767,6 +774,7 @@ def analyze_ray_results(experiment_dir, output_dir=None, top_n: int = 10):
             params = _json.loads(pf.read_text())
             prog = pd.read_csv(gf)
         except Exception:
+            logger.warning("%s left out of the analysis", td, exc_info=True)
             continue
         if prog.empty or "objective" not in prog.columns:
             continue
@@ -858,7 +866,7 @@ def analyze_ray_results(experiment_dir, output_dir=None, top_n: int = 10):
         fig.savefig(output_dir / "top_trial_curves.png", dpi=150)
         plt.close(fig)
     except Exception as e:
-        print(f"Analysis plotting skipped: {e}")
+        logger.warning("Analysis plotting skipped: %s", e, exc_info=True)
 
     print(f"Tuning analysis written to {output_dir}")
     return df
@@ -956,5 +964,6 @@ def _native_imgsz(image_paths, default: int = 224) -> int:
         try:
             return Image.open(p).width
         except Exception:
+            logger.warning("tile size not read from %s", p, exc_info=True)
             continue
     return default
