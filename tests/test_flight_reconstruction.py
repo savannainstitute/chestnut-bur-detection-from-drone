@@ -190,6 +190,9 @@ def test_a_license_that_does_not_activate_ends_the_run_with_its_traceback(
     [
         pytest.param(b"a: [1", id="syntax"),
         pytest.param(b"a: 2023-13-45", id="impossible date"),
+        pytest.param(b"a: !!bool maybe", id="tagged bool"),
+        pytest.param(b"a: !!int ''", id="tagged empty number"),
+        pytest.param(b"a: !!timestamp x", id="tagged timestamp"),
         pytest.param(b"a: \x81", id="undecodable byte"),
         pytest.param(None, id="missing file"),
     ],
@@ -206,15 +209,6 @@ def test_a_config_that_does_not_load_is_named(tmp_path, capsys, content):
     assert (
         f"Error loading configuration from {config}" in capsys.readouterr().out
     )
-
-
-def test_a_config_value_of_an_impossible_type_ends_the_run_with_its_traceback(
-    run, caplog
-):
-    run.config.write_bytes(b"a: !!bool maybe")
-
-    assert run() == 1
-    assert "KeyError: 'maybe'" in caplog.text
 
 
 def test_a_folder_that_does_not_open_holds_no_files(tmp_path, capsys):

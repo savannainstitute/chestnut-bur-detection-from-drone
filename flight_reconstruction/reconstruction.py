@@ -35,6 +35,8 @@ def load_config(config_path):
     except (
         OSError,
         ValueError,
+        LookupError,
+        AttributeError,
         yaml.YAMLError,
     ) as e:
         print(f"Error loading configuration from {config_path}: {e}")
