@@ -7,8 +7,9 @@ import argparse
 from pathlib import Path
 from typing import Dict
 
+# First, so that torch loads before Ultralytics limits it to one CPU thread.
+import bur_detection.training
 from bur_detection.inference import YOLOInference
-from bur_detection.training import YOLOTrainer
 from bur_detection.tuning import YOLOTuner
 from bur_detection.utils import (
     get_output_dir,
@@ -34,7 +35,7 @@ def run_training(args, config: Dict, run_dir, override_params=None):
             f"(model_size={params.get('model_size')})."
         )
 
-    trainer = YOLOTrainer(
+    trainer = bur_detection.training.YOLOTrainer(
         model_size=params["model_size"],
         prints_per_epoch=5,
         training_steps=config["training_steps"],
