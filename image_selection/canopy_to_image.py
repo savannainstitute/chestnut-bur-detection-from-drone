@@ -153,7 +153,7 @@ def run_canopy_to_image():
 
     # Convert shapefile to geojson
     gdf = gpd.read_file(shapefile_path)
-    geojson_path = shapefile_path.replace(".shp", ".geojson")
+    geojson_path = os.path.splitext(shapefile_path)[0] + ".geojson"
     gdf.to_file(geojson_path, driver="GeoJSON")
 
     # Load canopy polygons
