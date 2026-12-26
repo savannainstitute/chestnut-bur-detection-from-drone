@@ -4,30 +4,31 @@ Handles early stopping, learning-rate warmup, and optimizer-state
 handoff between training steps.
 """
 
-import time
-import math
-import sys
-import os
-import shutil
-import pandas as pd
-import random
-from copy import deepcopy
-from pathlib import Path
-from datetime import timedelta
 import logging
+import math
+import os
+import random
+import shutil
+import sys
+import time
+from copy import deepcopy
+from datetime import timedelta
+from pathlib import Path
 from typing import cast
+
+import pandas as pd
 import torch
 from ultralytics import YOLO
 
 from bur_detection.utils import (
-    SmoothedValue,
     MetricLogger,
-    set_seed,
-    evaluate_test_set,
-    plot_ground_truth_vs_predictions,
-    get_output_dir,
+    SmoothedValue,
     compute_composite_objective,
+    evaluate_test_set,
+    get_output_dir,
     pick_device,
+    plot_ground_truth_vs_predictions,
+    set_seed,
 )
 
 

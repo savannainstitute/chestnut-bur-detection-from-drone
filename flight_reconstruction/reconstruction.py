@@ -1,11 +1,12 @@
 """Automated Metashape reconstruction pipeline for drone imagery."""
 
-import Metashape  # type: ignore
-import os
-import gc
-import sys
-import yaml
 import argparse
+import gc
+import os
+import sys
+
+import Metashape  # type: ignore
+import yaml
 
 from flight_reconstruction import utils
 

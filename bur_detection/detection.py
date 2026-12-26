@@ -4,17 +4,16 @@ Main file for training, tuning, and inference.
 """
 
 import argparse
-
 from pathlib import Path
 from typing import Dict
 
+from bur_detection.inference import YOLOInference
 from bur_detection.training import YOLOTrainer
 from bur_detection.tuning import YOLOTuner
-from bur_detection.inference import YOLOInference
 from bur_detection.utils import (
+    get_output_dir,
     load_config,
     plot_dataset_samples,
-    get_output_dir,
 )
 
 
@@ -163,9 +162,9 @@ def run_preprocess(args, config: Dict, run_dir):
     training_dir.
     """
     from bur_detection.dataset import (
+        bur_tile_group_key,
         create_tiled_dataset,
         prepare_dataset_splits,
-        bur_tile_group_key,
     )
 
     print("\n" + "=" * 80)

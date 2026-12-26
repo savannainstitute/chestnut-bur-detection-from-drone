@@ -1,19 +1,19 @@
 """Segment tree canopies from a CHM raster via marker-controlled watershed."""
 
-import os
 import argparse
+import os
 
+import geopandas as gpd
 import numpy as np
 import rasterio
-from rasterio.features import shapes, rasterize
 from rasterio import mask as rio_mask
+from rasterio.features import rasterize, shapes
 from rasterio.transform import rowcol, xy
 from scipy import ndimage
-from skimage.segmentation import watershed
-from skimage.morphology import remove_small_objects, remove_small_holes
+from shapely.geometry import Point, shape
 from skimage.filters import gaussian
-import geopandas as gpd
-from shapely.geometry import shape, Point
+from skimage.morphology import remove_small_holes, remove_small_objects
+from skimage.segmentation import watershed
 
 
 class TreeCanopySegmentation:

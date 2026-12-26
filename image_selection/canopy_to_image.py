@@ -1,14 +1,15 @@
 """Select the best raw image for each segmented canopy polygon."""
 
+import argparse
+import json
+import os
+
 import easyidp as idp
 import geopandas as gpd
-import os
-import json
 import numpy as np
 import pandas as pd
-from skimage import io, color, filters, draw
 import pyexiv2
-import argparse
+from skimage import color, draw, filters, io
 
 
 def gimbal_pitch(img_path):

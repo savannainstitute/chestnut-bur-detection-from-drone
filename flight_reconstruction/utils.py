@@ -1,13 +1,14 @@
 """Utility functions for the Metashape drone photogrammetry pipeline."""
 
-import pyexiv2
-import signal
 import atexit
-import Metashape
 import os
+import signal
 import sys
-import psutil
 import time
+
+import Metashape
+import psutil
+import pyexiv2
 
 license_obj = None
 
@@ -673,8 +674,8 @@ def compute_chm_with_gdal(
     Warps the DTM onto the DSM's grid, subtracts it block by block,
     and writes the result to out_path with pyramid overviews.
     """
-    from osgeo import gdal
     import numpy as np
+    from osgeo import gdal
 
     dsm = gdal.Open(dsm_path, gdal.GA_ReadOnly)
     gt = dsm.GetGeoTransform()

@@ -5,18 +5,18 @@ detections.
 """
 
 import csv
-import numpy as np
 import random
 import re
 import shutil
 from collections import defaultdict
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageOps
-from typing import List, Tuple, Dict, Callable, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
 import yaml
+from PIL import Image, ImageDraw, ImageOps
 
 from bur_detection.utils import set_seed
-
 
 _BUR_TILE_GROUP_RE = re.compile(r"^(.*)_\d+_\d+$")
 

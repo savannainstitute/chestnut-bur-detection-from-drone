@@ -6,27 +6,26 @@ NMS, device/seed selection, test-set evaluation, and QA plotting for
 ground-truth vs. predicted bur detections.
 """
 
-import time
-from collections import defaultdict, deque
 import datetime
 import errno
 import os
-import yaml
-import numpy as np
 import random
-import matplotlib.pyplot as plt
-import matplotlib.patches as patches
+import time
+from collections import defaultdict, deque
 from pathlib import Path
-from PIL import Image, ImageOps
-import pandas as pd
-from ultralytics import YOLO
+from typing import Any, Dict, List, Optional, cast
 
+import matplotlib.patches as patches
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 import torch
 import torch.distributed as dist
-from torchvision.ops import nms
-from typing import List, Dict, Optional, Any, cast
-
+import yaml
+from PIL import Image, ImageOps
 from ray import tune
+from torchvision.ops import nms
+from ultralytics import YOLO
 
 
 def boxes_to_numpy(t: Any) -> np.ndarray:
