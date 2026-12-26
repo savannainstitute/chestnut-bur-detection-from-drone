@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import logging
 import os
 
 import easyidp as idp
@@ -10,6 +11,8 @@ import numpy as np
 import pandas as pd
 import pyexiv2
 from skimage import color, draw, filters, io
+
+logger = logging.getLogger(__name__)
 
 
 def gimbal_pitch(img_path):
@@ -24,7 +27,9 @@ def gimbal_pitch(img_path):
         if "Xmp.drone-dji.GimbalPitchDegree" in xmp:
             return float(xmp["Xmp.drone-dji.GimbalPitchDegree"])
     except Exception:
-        pass
+        logger.warning(
+            "Gimbal pitch not read from %s", img_path, exc_info=True
+        )
     return np.nan
 
 
@@ -55,6 +60,7 @@ def sharpness_contrast_exposure(img_path, poly):
         exposure = float(region.mean())
         return sharpness, contrast, exposure
     except Exception:
+        logger.warning("%s not scored", img_path, exc_info=True)
         return np.nan, np.nan, np.nan
 
 

@@ -1,6 +1,7 @@
 """Utility functions for the Metashape drone photogrammetry pipeline."""
 
 import atexit
+import logging
 import os
 import signal
 import sys
@@ -9,6 +10,8 @@ import time
 import Metashape
 import psutil
 import pyexiv2
+
+logger = logging.getLogger(__name__)
 
 license_obj = None
 
@@ -32,7 +35,7 @@ def find_files(folder, valid_types):
             if entry.is_file()
             and os.path.splitext(entry.name)[1].lower() in valid_types
         ]
-    except Exception as e:
+    except OSError as e:
         print(f"Error scanning folder {folder}: {e}")
         return []
 
@@ -106,7 +109,9 @@ def setup_rtk_accuracy(chunk, config):
                 cam.reference.location_enabled = False
                 gps_disabled += 1
         except Exception as e:
-            print(f"Warning: RTK setup failed for {cam.label}: {e}")
+            logger.warning(
+                "RTK setup failed for %s: %s", cam.label, e, exc_info=True
+            )
             cam.reference.location_enabled = False
             gps_disabled += 1
     print(
@@ -354,7 +359,7 @@ def deactivate_license():
         license_obj = None
 
 
-def signal_handler(signum, frame):
+def signal_handler(signum, _frame):
     """Handle container shutdown signals."""
     print(f"Received signal {signum}, deactivating license...")
     deactivate_license()
@@ -390,6 +395,7 @@ def has_valid_transform(chunk):
             return False
         return True
     except Exception:
+        logger.warning("Chunk transform not read", exc_info=True)
         return False
 
 
@@ -455,7 +461,12 @@ def detect_sensor(photo_path):
             .replace(" ", "")
         )
     except Exception as e:
-        print(f"[WARN] Could not read EXIF model from {photo_path}: {e}")
+        logger.warning(
+            "Could not read EXIF model from %s: %s",
+            photo_path,
+            e,
+            exc_info=True,
+        )
         return None
     if "ZENMUSEP1" in model or model == "P1":
         return "p1"
@@ -559,6 +570,9 @@ def build_boundary_shape(
             [Metashape.Vector([x, y]) for x, y in coords]
         )
     except Exception:
+        logger.warning(
+            "Boundary not built in 2D; building it in 3D", exc_info=True
+        )
         shape.geometry = Metashape.Geometry.Polygon(
             [Metashape.Vector([x, y, 0.0]) for x, y in coords]
         )
@@ -574,6 +588,7 @@ def has_boundary_shape(chunk, label="processing_boundary"):
             s.label == label for s in chunk.shapes.shapes
         )
     except Exception:
+        logger.warning("Chunk shapes not read", exc_info=True)
         return False
 
 
@@ -637,6 +652,7 @@ def point_cloud_confidence_filtered(chunk):
             and "confidence_filter/min_confidence" in chunk.point_cloud.meta
         )
     except Exception:
+        logger.warning("Point cloud metadata not read", exc_info=True)
         return False
 
 
@@ -649,7 +665,8 @@ def rasters_share_grid(paths):
     """
     try:
         from osgeo import gdal
-    except Exception:
+    except ImportError as e:
+        logger.warning("Grids of %s not compared: %s", ", ".join(paths), e)
         return None
     grids = []
     for path in paths:

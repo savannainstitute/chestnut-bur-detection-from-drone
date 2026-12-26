@@ -2,13 +2,16 @@
 
 import argparse
 import gc
+import logging
 import os
 import sys
 
-import Metashape  # type: ignore
+import Metashape
 import yaml
 
 from flight_reconstruction import utils
+
+logger = logging.getLogger(__name__)
 
 
 def load_config(config_path):
@@ -29,7 +32,11 @@ def load_config(config_path):
             config = yaml.safe_load(file)
         print(f"Configuration loaded from {config_path}")
         return config
-    except Exception as e:
+    except (
+        OSError,
+        ValueError,
+        yaml.YAMLError,
+    ) as e:
         print(f"Error loading configuration from {config_path}: {e}")
         sys.exit(1)
 
@@ -157,6 +164,7 @@ def run_reconstruction():
         None
     """
     doc = None
+    input_folder = None
     try:
         # License cleanup handlers and activation
         utils.setup_license_cleanup()
@@ -352,7 +360,9 @@ def run_reconstruction():
                 doc.save()
                 print("Alignment and optimization finished.")
             except Exception as e:
-                print(f"Error during photo matching/alignment: {e}")
+                logger.exception(
+                    "Error during photo matching/alignment: %s", e
+                )
                 sys.exit(1)
         else:
             print(
@@ -379,7 +389,7 @@ def run_reconstruction():
                 )
                 doc.save()
             except Exception as e:
-                print(f"Error building boundary shape: {e}")
+                logger.exception("Error building boundary shape: %s", e)
                 sys.exit(1)
         use_boundary = boundary_cfg.get(
             "enabled", False
@@ -420,7 +430,7 @@ def run_reconstruction():
                 print("Depth maps finished building.")
                 doc.save()
             except Exception as e:
-                print(f"Error building depth maps: {e}")
+                logger.exception("Error building depth maps: %s", e)
                 sys.exit(1)
         else:
             print("Depth maps already built, skipping...")
@@ -447,7 +457,7 @@ def run_reconstruction():
                 doc.save()
                 print("Point cloud finished building.")
             except Exception as e:
-                print(f"Error building point cloud: {e}")
+                logger.exception("Error building point cloud: %s", e)
                 sys.exit(1)
         else:
             print("Point cloud already built, skipping...")
@@ -472,7 +482,9 @@ def run_reconstruction():
                     utils.progress_timer.reset()
                     doc.save()
                 except Exception as e:
-                    print(f"Error filtering point cloud by confidence: {e}")
+                    logger.exception(
+                        "Error filtering point cloud by confidence: %s", e
+                    )
                     sys.exit(1)
             else:
                 print("Point cloud already confidence-filtered, skipping...")
@@ -534,7 +546,7 @@ def run_reconstruction():
                 utils.progress_timer.reset()
                 print("Point cloud exported.")
             except Exception as e:
-                print(f"Error classifying ground points: {e}")
+                logger.exception("Error classifying ground points: %s", e)
                 sys.exit(1)
         else:
             print("Ground points already classified, skipping...")
@@ -562,7 +574,7 @@ def run_reconstruction():
                 doc.save()
                 print("3D model finished building.")
             except Exception as e:
-                print(f"Error building model: {e}")
+                logger.exception("Error building model: %s", e)
                 sys.exit(1)
         else:
             print("3D model already built, skipping...")
@@ -611,7 +623,7 @@ def run_reconstruction():
                 utils.progress_timer.reset()
                 print("DSM exported.")
             except Exception as e:
-                print(f"Error building DSM: {e}")
+                logger.exception("Error building DSM: %s", e)
                 sys.exit(1)
         else:
             print("DSM already built, skipping...")
@@ -654,7 +666,7 @@ def run_reconstruction():
                 utils.progress_timer.reset()
                 print("DTM exported.")
             except Exception as e:
-                print(f"Error building DTM: {e}")
+                logger.exception("Error building DTM: %s", e)
                 sys.exit(1)
         else:
             print("DTM already built, skipping...")
@@ -714,7 +726,7 @@ def run_reconstruction():
                 else:
                     print("DSM or DTM asset not found, CHM not created.")
             except Exception as e:
-                print(f"Error building CHM: {e}")
+                logger.exception("Error building CHM: %s", e)
                 sys.exit(1)
         else:
             print("CHM already built, skipping...")
@@ -778,7 +790,7 @@ def run_reconstruction():
 
                 gc.collect()
             except Exception as e:
-                print(f"Error building orthomosaic: {e}")
+                logger.exception("Error building orthomosaic: %s", e)
                 sys.exit(1)
         else:
             print("Orthomosaic already built, skipping...")
@@ -800,7 +812,7 @@ def run_reconstruction():
             gc.collect()
             print("Document closed and memory released.")
         except Exception as e:
-            print(f"Error during export: {e}")
+            logger.exception("Error during export: %s", e)
             if doc is not None:
                 doc.save()
                 doc = None
@@ -808,7 +820,7 @@ def run_reconstruction():
             sys.exit(1)
 
     except Exception as e:
-        print(f"Error processing folder {input_folder}: {e}")
+        logger.exception("Error processing folder %s: %s", input_folder, e)
         sys.exit(1)
     finally:
         if "doc" in locals() and doc is not None:
